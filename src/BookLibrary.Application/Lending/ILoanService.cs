@@ -1,11 +1,13 @@
+using BookLibrary.Application.Lending.Dtos;
+
 namespace BookLibrary.Application.Lending;
 
 /// <summary>
-/// Абстракція сервісу видачі та повернення книг (SRP + DIP: відокремлено від управління читачами).
+/// Абстракція сервісу видачі та повернення книг: працює виключно з операційними DTO.
 /// </summary>
 public interface ILoanService
 {
-    Task<IReadOnlyList<LoanSummary>> GetAllLoansAsync(CancellationToken cancellationToken = default);
-    Task<LoanSummary> BorrowBookAsync(BorrowBookCommand command, CancellationToken cancellationToken = default);
-    Task<LoanSummary> ReturnBookAsync(Guid loanId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<LoanListItemDto>> GetAllLoansAsync(CancellationToken cancellationToken = default);
+    Task<LoanDetailsDto> BorrowBookAsync(BorrowBookRequestDto request, CancellationToken cancellationToken = default);
+    Task<LoanDetailsDto> ReturnBookAsync(Guid loanId, CancellationToken cancellationToken = default);
 }

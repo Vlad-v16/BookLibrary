@@ -30,8 +30,9 @@ app.UseMiddleware<DomainExceptionMiddleware>();
 
 app.MapGet("/", () => Results.Ok(new
 {
-    Project = "BookLibrary API (ПР №5 — Repository & Unit of Work)",
+    Project = "BookLibrary API (ПР №6 — DTO & Layer Mapping)",
     Persistence = "EF Core + SQLite (IUnitOfWork + Scoped Repositories)",
+    Mapping = "Dedicated Transient Mappers (IBookMapper, IMemberMapper, ILoanMapper)",
     BoundedContexts = new[] { "Catalog", "Lending" },
     DomainEvents = new[] { "BookAddedEvent", "BookBorrowedEvent", "BookReturnedEvent" },
     Endpoints = new[]

@@ -1,4 +1,6 @@
 using BookLibrary.Application.Common;
+using BookLibrary.Application.Lending.Dtos;
+using BookLibrary.Application.Lending.Mapping;
 using BookLibrary.Domain.Common;
 using BookLibrary.Domain.Lending;
 
@@ -6,35 +8,38 @@ namespace BookLibrary.Application.Lending;
 
 /// <summary>
 /// Сервіс прикладного рівня з єдиною відповідальністю (SRP) — реєстрація та облік читачів.
-/// Використовує ILoanPolicyResolver для визначення ліміту книг за категорією читача (OCP/DIP).
+/// Делегує перетворення Member у MemberDto спеціалізованому IMemberMapper.
 /// </summary>
 public sealed class MemberService : IMemberService
 {
     private readonly IMemberRepository _memberRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ILoanPolicyResolver _policyResolver;
+    private readonly IMemberMapper _memberMapper;
 
     public MemberService(
         IMemberRepository memberRepository,
         IUnitOfWork unitOfWork,
-        ILoanPolicyResolver policyResolver)
+        ILoanPolicyResolver policyResolver,
+        IMemberMapper memberMapper)
     {
         _memberRepository = memberRepository;
         _unitOfWork = unitOfWork;
         _policyResolver = policyResolver;
+        _memberMapper = memberMapper;
     }
 
-    public async Task<IReadOnlyList<MemberSummary>> GetAllMembersAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<MemberDto>> GetAllMembersAsync(CancellationToken cancellationToken = default)
     {
         var members = await _memberRepository.GetAllAsync(cancellationToken);
-        return members.Select(ToMemberSummary).ToList();
+        return members.Select(_memberMapper.ToDto).ToList();
     }
 
-    public async Task<MemberSummary> RegisterMemberAsync(
-        RegisterMemberCommand command,
+    public async Task<MemberDto> RegisterMemberAsync(
+        RegisterMemberRequestDto request,
         CancellationToken cancellationToken = default)
     {
-        var email = Email.Create(command.Email);
+        var email = Email.Create(request.Email);
 
         var existing = await _memberRepository.GetByEmailAsync(email, cancellationToken);
         if (existing is not null)
@@ -42,24 +47,17 @@ public sealed class MemberService : IMemberService
             throw new DomainException($"Читач з email '{email.Value}' вже зареєстрований.");
         }
 
-        if (!Enum.TryParse<MemberType>(command.MemberType, ignoreCase: true, out var memberType))
+        if (!Enum.TryParse<MemberType>(request.MemberType, ignoreCase: true, out var memberType))
         {
             throw new DomainException(
-                $"Невідома категорія читача: '{command.MemberType}'. Доступні: Standard, Student, Researcher.");
+                $"Невідома категорія читача: '{request.MemberType}'. Доступні: Standard, Student, Researcher.");
         }
 
         var policy = _policyResolver.Resolve(memberType);
-        var member = Member.Register(command.FullName, email, memberType, policy.MaxActiveLoans);
+        var member = Member.Register(request.FullName, email, memberType, policy.MaxActiveLoans);
         await _memberRepository.AddAsync(member, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return ToMemberSummary(member);
+        return _memberMapper.ToDto(member);
     }
-
-    private static MemberSummary ToMemberSummary(Member member) => new(
-        member.Id,
-        member.FullName,
-        member.Email.Value,
-        member.MemberType.ToString(),
-        member.MaxActiveLoans);
 }
