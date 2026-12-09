@@ -1,5 +1,6 @@
 using BookLibrary.Infrastructure.Persistence;
 using BookLibrary.WebApi.DependencyInjection;
+using BookLibrary.WebApi.Filters;
 using BookLibrary.WebApi.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -11,7 +12,11 @@ builder.Host.UseDefaultServiceProvider(options =>
     options.ValidateOnBuild = true;
 });
 
-builder.Services.AddControllers();
+builder.Services.AddControllers(options =>
+{
+    // Автоматична валідація вхідних DTO перед виконанням бізнес-логіки (ПР №8)
+    options.Filters.Add<FluentValidationActionFilter>();
+});
 
 // Модульна реєстрація залежностей по шарах (Composition Root)
 builder.Services.AddApplicationServices();
@@ -31,8 +36,8 @@ app.UseMiddleware<DomainExceptionMiddleware>();
 
 app.MapGet("/", () => Results.Ok(new
 {
-    Project = "BookLibrary API (ПР №7 — Architectural Styles & Distributed Systems)",
-    Style = "Modular Monolith with Distributed Readiness (Transactional Outbox + X-Correlation-Id)",
+    Project = "BookLibrary API (ПР №8 — FluentValidation)",
+    Validation = "FluentValidation 12 (Syntactic + Async DB Semantic Rules -> ValidationProblemDetails)",
     Persistence = "EF Core + SQLite (IUnitOfWork + OutboxMessages)",
     BoundedContexts = new[] { "Catalog", "Lending" },
     DomainEvents = new[] { "BookAddedEvent", "BookBorrowedEvent", "BookReturnedEvent" },

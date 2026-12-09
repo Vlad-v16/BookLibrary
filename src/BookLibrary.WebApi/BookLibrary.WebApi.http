@@ -17,15 +17,15 @@ Content-Type: application/json
   "totalCopies": 2
 }
 
-### 4. Спроба додати книгу з некоректним ISBN (перевірка Value Object -> 400 Bad Request)
+### 4. Спроба додати невалідну книгу (перевірка FluentValidation -> 400 ValidationProblemDetails)
 POST {{baseUrl}}/api/books
 Content-Type: application/json
 
 {
-  "title": "Тестова книга",
-  "author": "Автор",
+  "title": "A",
+  "author": "",
   "isbn": "123",
-  "totalCopies": 1
+  "totalCopies": 0
 }
 
 ### 5. Отримати всіх читачів (Bounded Context: Lending)
