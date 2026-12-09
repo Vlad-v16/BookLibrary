@@ -12,17 +12,23 @@ public sealed class Member : AggregateRoot
 
     public string FullName { get; private set; }
     public Email Email { get; private set; }
+    public MemberType MemberType { get; private set; }
     public int MaxActiveLoans { get; private set; }
 
-    private Member(Guid id, string fullName, Email email, int maxActiveLoans)
+    private Member(Guid id, string fullName, Email email, MemberType memberType, int maxActiveLoans)
         : base(id)
     {
         FullName = fullName;
         Email = email;
+        MemberType = memberType;
         MaxActiveLoans = maxActiveLoans;
     }
 
-    public static Member Register(string fullName, Email email, int maxActiveLoans = DefaultMaxActiveLoans)
+    public static Member Register(
+        string fullName,
+        Email email,
+        MemberType memberType = MemberType.Standard,
+        int maxActiveLoans = DefaultMaxActiveLoans)
     {
         if (string.IsNullOrWhiteSpace(fullName))
         {
@@ -39,7 +45,7 @@ public sealed class Member : AggregateRoot
             throw new DomainException("Максимальна кількість активних видач має бути щонайменше 1.");
         }
 
-        return new Member(Guid.NewGuid(), fullName.Trim(), email, maxActiveLoans);
+        return new Member(Guid.NewGuid(), fullName.Trim(), email, memberType, maxActiveLoans);
     }
 
     public bool CanBorrow(int currentActiveLoansCount) => currentActiveLoansCount < MaxActiveLoans;

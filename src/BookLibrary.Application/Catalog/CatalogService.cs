@@ -1,3 +1,4 @@
+using BookLibrary.Application.Common;
 using BookLibrary.Application.Events;
 using BookLibrary.Domain.Catalog;
 using BookLibrary.Domain.Catalog.Events;
@@ -7,17 +8,22 @@ namespace BookLibrary.Application.Catalog;
 
 /// <summary>
 /// Сервіс прикладного рівня для Bounded Context "Catalog".
-/// Оркеструє сценарії використання, делегуючи бізнес-правила доменній моделі Book.
+/// Реалізує ICatalogService та отримує час через IDateTimeProvider (DIP).
 /// </summary>
-public sealed class CatalogService
+public sealed class CatalogService : ICatalogService
 {
     private readonly IBookRepository _bookRepository;
     private readonly IEventBus _eventBus;
+    private readonly IDateTimeProvider _dateTimeProvider;
 
-    public CatalogService(IBookRepository bookRepository, IEventBus eventBus)
+    public CatalogService(
+        IBookRepository bookRepository,
+        IEventBus eventBus,
+        IDateTimeProvider dateTimeProvider)
     {
         _bookRepository = bookRepository;
         _eventBus = eventBus;
+        _dateTimeProvider = dateTimeProvider;
     }
 
     public async Task<IReadOnlyList<BookSummary>> GetAllBooksAsync(CancellationToken cancellationToken = default)
@@ -45,9 +51,8 @@ public sealed class CatalogService
         var book = Book.Create(command.Title, command.Author, isbn, command.TotalCopies);
         await _bookRepository.AddAsync(book, cancellationToken);
 
-        // Публікація події без знання про те, хто саме її обробить (слабка зв'язаність)
         await _eventBus.PublishAsync(
-            new BookAddedEvent(book.Id, book.Title, book.Author, book.TotalCopies, DateTime.UtcNow),
+            new BookAddedEvent(book.Id, book.Title, book.Author, book.TotalCopies, _dateTimeProvider.UtcNow),
             cancellationToken);
 
         return ToSummary(book);

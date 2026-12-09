@@ -1,18 +1,23 @@
+using BookLibrary.Application.Common;
 using BookLibrary.Application.Events;
 using BookLibrary.Domain.Lending.Events;
 
 namespace BookLibrary.Application.Notifications;
 
 /// <summary>
-/// Споживач (Consumer) події BookReturnedEvent — формує підтвердження про повернення книги.
+/// Споживач (Consumer) події BookReturnedEvent — залежить лише від INotificationWriter (ISP) та IDateTimeProvider (DIP).
 /// </summary>
 public sealed class BookReturnedNotificationHandler : IEventHandler<BookReturnedEvent>
 {
-    private readonly INotificationStore _notificationStore;
+    private readonly INotificationWriter _notificationWriter;
+    private readonly IDateTimeProvider _dateTimeProvider;
 
-    public BookReturnedNotificationHandler(INotificationStore notificationStore)
+    public BookReturnedNotificationHandler(
+        INotificationWriter notificationWriter,
+        IDateTimeProvider dateTimeProvider)
     {
-        _notificationStore = notificationStore;
+        _notificationWriter = notificationWriter;
+        _dateTimeProvider = dateTimeProvider;
     }
 
     public Task HandleAsync(BookReturnedEvent @event, CancellationToken cancellationToken = default)
@@ -26,8 +31,8 @@ public sealed class BookReturnedNotificationHandler : IEventHandler<BookReturned
             $"member:{@event.MemberId}",
             nameof(BookReturnedEvent),
             $"Книгу '{@event.BookTitle}' успішно повернуто до бібліотеки{overdueNote}.",
-            DateTime.UtcNow);
+            _dateTimeProvider.UtcNow);
 
-        return _notificationStore.AddAsync(notification, cancellationToken);
+        return _notificationWriter.AddAsync(notification, cancellationToken);
     }
 }

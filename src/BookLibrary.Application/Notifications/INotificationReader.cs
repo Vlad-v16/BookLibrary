@@ -8,10 +8,10 @@ public sealed record NotificationRecord(
     DateTime CreatedAtUtc);
 
 /// <summary>
-/// Абстракція журналу сповіщень, які формуються у відповідь на події системи.
+/// Вузькоспеціалізований інтерфейс лише для читання сповіщень (Interface Segregation Principle).
+/// Використовується ActivityController, якому не потрібні права на запис.
 /// </summary>
-public interface INotificationStore
+public interface INotificationReader
 {
-    Task AddAsync(NotificationRecord notification, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<NotificationRecord>> GetAllAsync(CancellationToken cancellationToken = default);
 }

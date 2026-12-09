@@ -31,13 +31,14 @@ Content-Type: application/json
 ### 5. Отримати всіх читачів (Bounded Context: Lending)
 GET {{baseUrl}}/api/members
 
-### 6. Зареєструвати нового читача
+### 6. Зареєструвати нового читача (категорії: Standard, Student, Researcher — OCP/LSP)
 POST {{baseUrl}}/api/members
 Content-Type: application/json
 
 {
   "fullName": "Іван Петренко",
-  "email": "ivan.petrenko@example.com"
+  "email": "ivan.petrenko@example.com",
+  "memberType": "Student"
 }
 
 ### 7. Видати книгу читачу (замініть bookId та memberId на реальні GUID з відповідей вище)

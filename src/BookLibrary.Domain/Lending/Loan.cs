@@ -72,4 +72,18 @@ public sealed class Loan : AggregateRoot
     {
         return Status == LoanStatus.Active && currentUtc > Period.DueAtUtc;
     }
+
+    public int GetOverdueDays(DateTime referenceUtc)
+    {
+        var comparisonTime = Status == LoanStatus.Returned && ReturnedAtUtc.HasValue
+            ? ReturnedAtUtc.Value
+            : referenceUtc;
+
+        if (comparisonTime <= Period.DueAtUtc)
+        {
+            return 0;
+        }
+
+        return (int)Math.Ceiling((comparisonTime - Period.DueAtUtc).TotalDays);
+    }
 }
