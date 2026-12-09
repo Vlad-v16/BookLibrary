@@ -1,0 +1,20 @@
+# .NET / Visual Studio / VS Code
+bin/
+obj/
+out/
+.vs/
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+*.user
+*.suo
+*.cache
+*.log
+*.db
+*.db-shm
+*.db-wal
+TestResults/
+.DS_Store
+Thumbs.db
