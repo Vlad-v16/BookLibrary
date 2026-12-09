@@ -1,5 +1,6 @@
 using BookLibrary.Application.Common;
 using BookLibrary.Application.Events;
+using BookLibrary.Application.Integration;
 using BookLibrary.Application.Lending.Contracts;
 using BookLibrary.Application.Lending.Dtos;
 using BookLibrary.Application.Lending.Mapping;
@@ -21,6 +22,7 @@ public sealed class LoanService : ILoanService
     private readonly IUnitOfWork _unitOfWork;
     private readonly ILoanPolicyResolver _policyResolver;
     private readonly ILoanMapper _loanMapper;
+    private readonly IOutboxWriter _outboxWriter;
     private readonly IEventBus _eventBus;
     private readonly IDateTimeProvider _dateTimeProvider;
 
@@ -31,6 +33,7 @@ public sealed class LoanService : ILoanService
         IUnitOfWork unitOfWork,
         ILoanPolicyResolver policyResolver,
         ILoanMapper loanMapper,
+        IOutboxWriter outboxWriter,
         IEventBus eventBus,
         IDateTimeProvider dateTimeProvider)
     {
@@ -40,6 +43,7 @@ public sealed class LoanService : ILoanService
         _unitOfWork = unitOfWork;
         _policyResolver = policyResolver;
         _loanMapper = loanMapper;
+        _outboxWriter = outboxWriter;
         _eventBus = eventBus;
         _dateTimeProvider = dateTimeProvider;
     }
@@ -93,21 +97,24 @@ public sealed class LoanService : ILoanService
         var now = _dateTimeProvider.UtcNow;
         var period = LoanPeriod.Create(now, request.DurationDays);
         var loan = Loan.Create(bookInfo.BookId, bookInfo.Title, member.Id, period);
+        var borrowedEvent = new BookBorrowedEvent(
+            loan.Id,
+            loan.BookId,
+            loan.BookTitle,
+            member.Id,
+            member.Email.Value,
+            loan.Period.DueAtUtc,
+            now);
 
         await _catalogGateway.ReserveBookCopyAsync(bookInfo.BookId, cancellationToken);
         await _loanRepository.AddAsync(loan, cancellationToken);
+        var outboxId = await _outboxWriter.EnqueueAsync(borrowedEvent, cancellationToken);
+
+        // Атомарна транзакція: резерв у Catalog + Loan у Lending + запис в OutboxMessages
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        await _eventBus.PublishAsync(
-            new BookBorrowedEvent(
-                loan.Id,
-                loan.BookId,
-                loan.BookTitle,
-                member.Id,
-                member.Email.Value,
-                loan.Period.DueAtUtc,
-                now),
-            cancellationToken);
+        await _eventBus.PublishAsync(borrowedEvent, cancellationToken);
+        await _outboxWriter.MarkAsProcessedAsync(outboxId, cancellationToken);
 
         return _loanMapper.ToDetailsDto(loan, now, policy);
     }
@@ -123,21 +130,22 @@ public sealed class LoanService : ILoanService
         var now = _dateTimeProvider.UtcNow;
         var wasOverdue = loan.IsOverdue(now);
         loan.MarkAsReturned(now);
+        var returnedEvent = new BookReturnedEvent(
+            loan.Id,
+            loan.BookId,
+            loan.BookTitle,
+            loan.MemberId,
+            now,
+            wasOverdue,
+            now);
 
         await _loanRepository.UpdateAsync(loan, cancellationToken);
         await _catalogGateway.ReleaseBookCopyAsync(loan.BookId, cancellationToken);
+        var outboxId = await _outboxWriter.EnqueueAsync(returnedEvent, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        await _eventBus.PublishAsync(
-            new BookReturnedEvent(
-                loan.Id,
-                loan.BookId,
-                loan.BookTitle,
-                loan.MemberId,
-                now,
-                wasOverdue,
-                now),
-            cancellationToken);
+        await _eventBus.PublishAsync(returnedEvent, cancellationToken);
+        await _outboxWriter.MarkAsProcessedAsync(outboxId, cancellationToken);
 
         return _loanMapper.ToDetailsDto(loan, now, policy);
     }

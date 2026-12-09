@@ -2,6 +2,7 @@ using BookLibrary.Application.Analytics;
 using BookLibrary.Application.Catalog;
 using BookLibrary.Application.Common;
 using BookLibrary.Application.Events;
+using BookLibrary.Application.Integration;
 using BookLibrary.Application.Lending;
 using BookLibrary.Application.Lending.Contracts;
 using BookLibrary.Application.Notifications;
@@ -32,6 +33,11 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IMemberRepository, EfMemberRepository>();
         services.AddScoped<ILoanRepository, EfLoanRepository>();
         services.AddScoped<IUnitOfWork, EfUnitOfWork>();
+
+        // Scoped + ISP: Transactional Outbox у межах тієї ж транзакції DbContext
+        services.AddScoped<EfOutboxStore>();
+        services.AddScoped<IOutboxWriter>(sp => sp.GetRequiredService<EfOutboxStore>());
+        services.AddScoped<IOutboxReader>(sp => sp.GetRequiredService<EfOutboxStore>());
 
         // Singleton: системний час та in-memory журнали сповіщень/аналітики
         services.AddSingleton<IDateTimeProvider, SystemDateTimeProvider>();

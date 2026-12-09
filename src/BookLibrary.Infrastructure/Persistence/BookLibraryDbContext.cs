@@ -13,6 +13,7 @@ public sealed class BookLibraryDbContext : DbContext
     public DbSet<Book> Books => Set<Book>();
     public DbSet<Member> Members => Set<Member>();
     public DbSet<Loan> Loans => Set<Loan>();
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
     public BookLibraryDbContext(DbContextOptions<BookLibraryDbContext> options)
         : base(options)
@@ -75,6 +76,18 @@ public sealed class BookLibraryDbContext : DbContext
                 period.Property(p => p.DueAtUtc).HasColumnName("DueAtUtc").IsRequired();
                 period.Ignore(p => p.DurationDays);
             });
+        });
+
+        modelBuilder.Entity<OutboxMessage>(builder =>
+        {
+            builder.ToTable("OutboxMessages");
+            builder.HasKey(o => o.Id);
+            builder.Property(o => o.Id).ValueGeneratedNever();
+            builder.Property(o => o.EventType).HasMaxLength(150).IsRequired();
+            builder.Property(o => o.PayloadJson).IsRequired();
+            builder.Property(o => o.CorrelationId).HasMaxLength(64).IsRequired();
+            builder.Property(o => o.OccurredAtUtc).IsRequired();
+            builder.Property(o => o.ProcessedAtUtc);
         });
     }
 }
