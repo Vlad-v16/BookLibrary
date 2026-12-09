@@ -72,3 +72,6 @@ GET {{baseUrl}}/api/activity/outbox
 ### 14. Переглянути огляд архітектурного стилю та X-Correlation-Id (ПР №7)
 GET {{baseUrl}}/api/diagnostics/architecture
 X-Correlation-Id: demo-trace-pr7-001
+
+### 15. Переглянути метрики кешування: Hits / Misses / Invalidations (ПР №9)
+GET {{baseUrl}}/api/diagnostics/cache
