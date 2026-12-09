@@ -4,9 +4,9 @@ using BookLibrary.Application.Notifications;
 namespace BookLibrary.Infrastructure.Persistence;
 
 /// <summary>
-/// In-memory журнал сповіщень, згенерованих обробниками подій.
+/// In-memory журнал сповіщень, що реалізує розділені інтерфейси INotificationReader та INotificationWriter (ISP).
 /// </summary>
-public sealed class InMemoryNotificationStore : INotificationStore
+public sealed class InMemoryNotificationStore : INotificationReader, INotificationWriter
 {
     private readonly ConcurrentQueue<NotificationRecord> _notifications = new();
 

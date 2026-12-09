@@ -4,23 +4,23 @@ using Microsoft.AspNetCore.Mvc;
 namespace BookLibrary.WebApi.Controllers;
 
 /// <summary>
-/// Тонкий контролер для керування читачами у Bounded Context "Lending".
+/// Тонкий контролер для керування читачами (залежить від абстракції IMemberService — DIP/SRP).
 /// </summary>
 [ApiController]
 [Route("api/members")]
 public sealed class MembersController : ControllerBase
 {
-    private readonly LendingService _lendingService;
+    private readonly IMemberService _memberService;
 
-    public MembersController(LendingService lendingService)
+    public MembersController(IMemberService memberService)
     {
-        _lendingService = lendingService;
+        _memberService = memberService;
     }
 
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<MemberSummary>>> GetAll(CancellationToken cancellationToken)
     {
-        var members = await _lendingService.GetAllMembersAsync(cancellationToken);
+        var members = await _memberService.GetAllMembersAsync(cancellationToken);
         return Ok(members);
     }
 
@@ -29,7 +29,7 @@ public sealed class MembersController : ControllerBase
         [FromBody] RegisterMemberCommand command,
         CancellationToken cancellationToken)
     {
-        var member = await _lendingService.RegisterMemberAsync(command, cancellationToken);
+        var member = await _memberService.RegisterMemberAsync(command, cancellationToken);
         return Created($"/api/members/{member.Id}", member);
     }
 }

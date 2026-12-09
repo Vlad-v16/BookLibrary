@@ -11,9 +11,9 @@ namespace BookLibrary.WebApi.Controllers;
 [Route("api/books")]
 public sealed class BooksController : ControllerBase
 {
-    private readonly CatalogService _catalogService;
+    private readonly ICatalogService _catalogService;
 
-    public BooksController(CatalogService catalogService)
+    public BooksController(ICatalogService catalogService)
     {
         _catalogService = catalogService;
     }

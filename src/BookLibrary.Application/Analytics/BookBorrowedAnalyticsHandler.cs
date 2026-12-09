@@ -4,19 +4,19 @@ using BookLibrary.Domain.Lending.Events;
 namespace BookLibrary.Application.Analytics;
 
 /// <summary>
-/// Споживач (Consumer) події BookBorrowedEvent — обліковує статистику видач і популярності книг.
+/// Споживач (Consumer) події BookBorrowedEvent — залежить лише від ILibraryAnalyticsWriter (ISP).
 /// </summary>
 public sealed class BookBorrowedAnalyticsHandler : IEventHandler<BookBorrowedEvent>
 {
-    private readonly ILibraryAnalyticsStore _analyticsStore;
+    private readonly ILibraryAnalyticsWriter _analyticsWriter;
 
-    public BookBorrowedAnalyticsHandler(ILibraryAnalyticsStore analyticsStore)
+    public BookBorrowedAnalyticsHandler(ILibraryAnalyticsWriter analyticsWriter)
     {
-        _analyticsStore = analyticsStore;
+        _analyticsWriter = analyticsWriter;
     }
 
     public Task HandleAsync(BookBorrowedEvent @event, CancellationToken cancellationToken = default)
     {
-        return _analyticsStore.RecordBookBorrowedAsync(@event.BookTitle, cancellationToken);
+        return _analyticsWriter.RecordBookBorrowedAsync(@event.BookTitle, cancellationToken);
     }
 }

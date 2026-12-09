@@ -2,7 +2,8 @@ namespace BookLibrary.Application.Lending;
 
 public sealed record RegisterMemberCommand(
     string FullName,
-    string Email);
+    string Email,
+    string MemberType = "Standard");
 
 public sealed record BorrowBookCommand(
     Guid BookId,
@@ -13,6 +14,7 @@ public sealed record MemberSummary(
     Guid Id,
     string FullName,
     string Email,
+    string MemberType,
     int MaxActiveLoans);
 
 public sealed record LoanSummary(
@@ -24,4 +26,5 @@ public sealed record LoanSummary(
     DateTime DueAtUtc,
     string Status,
     DateTime? ReturnedAtUtc,
-    bool IsOverdue);
+    bool IsOverdue,
+    decimal OverdueFine);

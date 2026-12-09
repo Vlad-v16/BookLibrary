@@ -4,19 +4,19 @@ using BookLibrary.Domain.Lending.Events;
 namespace BookLibrary.Application.Analytics;
 
 /// <summary>
-/// Споживач (Consumer) події BookReturnedEvent — оновлює статистику повернень і прострочень.
+/// Споживач (Consumer) події BookReturnedEvent — залежить лише від ILibraryAnalyticsWriter (ISP).
 /// </summary>
 public sealed class BookReturnedAnalyticsHandler : IEventHandler<BookReturnedEvent>
 {
-    private readonly ILibraryAnalyticsStore _analyticsStore;
+    private readonly ILibraryAnalyticsWriter _analyticsWriter;
 
-    public BookReturnedAnalyticsHandler(ILibraryAnalyticsStore analyticsStore)
+    public BookReturnedAnalyticsHandler(ILibraryAnalyticsWriter analyticsWriter)
     {
-        _analyticsStore = analyticsStore;
+        _analyticsWriter = analyticsWriter;
     }
 
     public Task HandleAsync(BookReturnedEvent @event, CancellationToken cancellationToken = default)
     {
-        return _analyticsStore.RecordBookReturnedAsync(@event.WasOverdue, cancellationToken);
+        return _analyticsWriter.RecordBookReturnedAsync(@event.WasOverdue, cancellationToken);
     }
 }

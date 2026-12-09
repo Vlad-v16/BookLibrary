@@ -1,18 +1,23 @@
+using BookLibrary.Application.Common;
 using BookLibrary.Application.Events;
 using BookLibrary.Domain.Lending.Events;
 
 namespace BookLibrary.Application.Notifications;
 
 /// <summary>
-/// Споживач (Consumer) події BookBorrowedEvent — формує сповіщення читачу про термін повернення книги.
+/// Споживач (Consumer) події BookBorrowedEvent — залежить лише від INotificationWriter (ISP) та IDateTimeProvider (DIP).
 /// </summary>
 public sealed class BookBorrowedNotificationHandler : IEventHandler<BookBorrowedEvent>
 {
-    private readonly INotificationStore _notificationStore;
+    private readonly INotificationWriter _notificationWriter;
+    private readonly IDateTimeProvider _dateTimeProvider;
 
-    public BookBorrowedNotificationHandler(INotificationStore notificationStore)
+    public BookBorrowedNotificationHandler(
+        INotificationWriter notificationWriter,
+        IDateTimeProvider dateTimeProvider)
     {
-        _notificationStore = notificationStore;
+        _notificationWriter = notificationWriter;
+        _dateTimeProvider = dateTimeProvider;
     }
 
     public Task HandleAsync(BookBorrowedEvent @event, CancellationToken cancellationToken = default)
@@ -22,8 +27,8 @@ public sealed class BookBorrowedNotificationHandler : IEventHandler<BookBorrowed
             @event.MemberEmail,
             nameof(BookBorrowedEvent),
             $"Ви отримали книгу '{@event.BookTitle}'. Термін повернення: {@event.DueAtUtc:yyyy-MM-dd}.",
-            DateTime.UtcNow);
+            _dateTimeProvider.UtcNow);
 
-        return _notificationStore.AddAsync(notification, cancellationToken);
+        return _notificationWriter.AddAsync(notification, cancellationToken);
     }
 }

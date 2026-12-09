@@ -4,19 +4,19 @@ using BookLibrary.Domain.Catalog.Events;
 namespace BookLibrary.Application.Analytics;
 
 /// <summary>
-/// Споживач (Consumer) події BookAddedEvent — оновлює лічильник доданих книг в аналітиці.
+/// Споживач (Consumer) події BookAddedEvent — залежить лише від ILibraryAnalyticsWriter (ISP).
 /// </summary>
 public sealed class BookAddedAnalyticsHandler : IEventHandler<BookAddedEvent>
 {
-    private readonly ILibraryAnalyticsStore _analyticsStore;
+    private readonly ILibraryAnalyticsWriter _analyticsWriter;
 
-    public BookAddedAnalyticsHandler(ILibraryAnalyticsStore analyticsStore)
+    public BookAddedAnalyticsHandler(ILibraryAnalyticsWriter analyticsWriter)
     {
-        _analyticsStore = analyticsStore;
+        _analyticsWriter = analyticsWriter;
     }
 
     public Task HandleAsync(BookAddedEvent @event, CancellationToken cancellationToken = default)
     {
-        return _analyticsStore.RecordBookAddedAsync(cancellationToken);
+        return _analyticsWriter.RecordBookAddedAsync(cancellationToken);
     }
 }

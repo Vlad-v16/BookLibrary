@@ -4,9 +4,9 @@ using BookLibrary.Application.Analytics;
 namespace BookLibrary.Infrastructure.Persistence;
 
 /// <summary>
-/// In-memory сховище аналітичних метрик, які оновлюються через обробники подій.
+/// In-memory сховище аналітичних метрик, що реалізує розділені інтерфейси ILibraryAnalyticsReader та ILibraryAnalyticsWriter (ISP).
 /// </summary>
-public sealed class InMemoryLibraryAnalyticsStore : ILibraryAnalyticsStore
+public sealed class InMemoryLibraryAnalyticsStore : ILibraryAnalyticsReader, ILibraryAnalyticsWriter
 {
     private int _booksAddedCount;
     private int _totalLoansCreated;

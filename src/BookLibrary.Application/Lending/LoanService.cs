@@ -1,63 +1,56 @@
+using BookLibrary.Application.Common;
 using BookLibrary.Application.Events;
 using BookLibrary.Application.Lending.Contracts;
 using BookLibrary.Domain.Common;
 using BookLibrary.Domain.Lending;
 using BookLibrary.Domain.Lending.Events;
+using BookLibrary.Domain.Lending.Policies;
 
 namespace BookLibrary.Application.Lending;
 
 /// <summary>
-/// Сервіс прикладного рівня для Bounded Context "Lending".
-/// Взаємодіє з контекстом "Catalog" виключно через контракт ICatalogGateway.
+/// Сервіс прикладного рівня з єдиною відповідальністю (SRP) — життєвий цикл видачі та повернення книг.
+/// Застосовує політики ILoanPolicy через ILoanPolicyResolver (OCP/LSP) та IDateTimeProvider (DIP).
 /// </summary>
-public sealed class LendingService
+public sealed class LoanService : ILoanService
 {
     private readonly IMemberRepository _memberRepository;
     private readonly ILoanRepository _loanRepository;
     private readonly ICatalogGateway _catalogGateway;
+    private readonly ILoanPolicyResolver _policyResolver;
     private readonly IEventBus _eventBus;
+    private readonly IDateTimeProvider _dateTimeProvider;
 
-    public LendingService(
+    public LoanService(
         IMemberRepository memberRepository,
         ILoanRepository loanRepository,
         ICatalogGateway catalogGateway,
-        IEventBus eventBus)
+        ILoanPolicyResolver policyResolver,
+        IEventBus eventBus,
+        IDateTimeProvider dateTimeProvider)
     {
         _memberRepository = memberRepository;
         _loanRepository = loanRepository;
         _catalogGateway = catalogGateway;
+        _policyResolver = policyResolver;
         _eventBus = eventBus;
-    }
-
-    public async Task<IReadOnlyList<MemberSummary>> GetAllMembersAsync(CancellationToken cancellationToken = default)
-    {
-        var members = await _memberRepository.GetAllAsync(cancellationToken);
-        return members.Select(ToMemberSummary).ToList();
-    }
-
-    public async Task<MemberSummary> RegisterMemberAsync(
-        RegisterMemberCommand command,
-        CancellationToken cancellationToken = default)
-    {
-        var email = Email.Create(command.Email);
-
-        var existing = await _memberRepository.GetByEmailAsync(email, cancellationToken);
-        if (existing is not null)
-        {
-            throw new DomainException($"Читач з email '{email.Value}' вже зареєстрований.");
-        }
-
-        var member = Member.Register(command.FullName, email);
-        await _memberRepository.AddAsync(member, cancellationToken);
-
-        return ToMemberSummary(member);
+        _dateTimeProvider = dateTimeProvider;
     }
 
     public async Task<IReadOnlyList<LoanSummary>> GetAllLoansAsync(CancellationToken cancellationToken = default)
     {
         var loans = await _loanRepository.GetAllAsync(cancellationToken);
-        var now = DateTime.UtcNow;
-        return loans.Select(l => ToLoanSummary(l, now)).ToList();
+        var now = _dateTimeProvider.UtcNow;
+
+        var summaries = new List<LoanSummary>(loans.Count);
+        foreach (var loan in loans)
+        {
+            var member = await _memberRepository.GetByIdAsync(loan.MemberId, cancellationToken);
+            var policy = _policyResolver.Resolve(member?.MemberType ?? MemberType.Standard);
+            summaries.Add(ToLoanSummary(loan, now, policy));
+        }
+
+        return summaries;
     }
 
     public async Task<LoanSummary> BorrowBookAsync(
@@ -66,6 +59,14 @@ public sealed class LendingService
     {
         var member = await _memberRepository.GetByIdAsync(command.MemberId, cancellationToken)
             ?? throw new KeyNotFoundException($"Читача з ID '{command.MemberId}' не знайдено.");
+
+        var policy = _policyResolver.Resolve(member.MemberType);
+
+        if (command.DurationDays > policy.MaxLoanDays)
+        {
+            throw new DomainException(
+                $"Для категорії читача '{member.MemberType}' максимальний термін видачі становить {policy.MaxLoanDays} днів.");
+        }
 
         var activeLoans = await _loanRepository.GetActiveByMemberIdAsync(member.Id, cancellationToken);
         if (!member.CanBorrow(activeLoans.Count))
@@ -82,13 +83,13 @@ public sealed class LendingService
             throw new DomainException($"Книга '{bookInfo.Title}' наразі недоступна для видачі.");
         }
 
-        var period = LoanPeriod.Create(DateTime.UtcNow, command.DurationDays);
+        var now = _dateTimeProvider.UtcNow;
+        var period = LoanPeriod.Create(now, command.DurationDays);
         var loan = Loan.Create(bookInfo.BookId, bookInfo.Title, member.Id, period);
 
         await _catalogGateway.ReserveBookCopyAsync(bookInfo.BookId, cancellationToken);
         await _loanRepository.AddAsync(loan, cancellationToken);
 
-        // Повідомляємо систему про факт видачі книги; ініціатор не знає про споживачів події
         await _eventBus.PublishAsync(
             new BookBorrowedEvent(
                 loan.Id,
@@ -97,10 +98,10 @@ public sealed class LendingService
                 member.Id,
                 member.Email.Value,
                 loan.Period.DueAtUtc,
-                DateTime.UtcNow),
+                now),
             cancellationToken);
 
-        return ToLoanSummary(loan, DateTime.UtcNow);
+        return ToLoanSummary(loan, now, policy);
     }
 
     public async Task<LoanSummary> ReturnBookAsync(Guid loanId, CancellationToken cancellationToken = default)
@@ -108,14 +109,16 @@ public sealed class LendingService
         var loan = await _loanRepository.GetByIdAsync(loanId, cancellationToken)
             ?? throw new KeyNotFoundException($"Видачу з ID '{loanId}' не знайдено.");
 
-        var now = DateTime.UtcNow;
+        var member = await _memberRepository.GetByIdAsync(loan.MemberId, cancellationToken);
+        var policy = _policyResolver.Resolve(member?.MemberType ?? MemberType.Standard);
+
+        var now = _dateTimeProvider.UtcNow;
         var wasOverdue = loan.IsOverdue(now);
         loan.MarkAsReturned(now);
 
         await _loanRepository.UpdateAsync(loan, cancellationToken);
         await _catalogGateway.ReleaseBookCopyAsync(loan.BookId, cancellationToken);
 
-        // Повідомляємо систему про факт повернення книги
         await _eventBus.PublishAsync(
             new BookReturnedEvent(
                 loan.Id,
@@ -124,26 +127,27 @@ public sealed class LendingService
                 loan.MemberId,
                 now,
                 wasOverdue,
-                DateTime.UtcNow),
+                now),
             cancellationToken);
 
-        return ToLoanSummary(loan, now);
+        return ToLoanSummary(loan, now, policy);
     }
 
-    private static MemberSummary ToMemberSummary(Member member) => new(
-        member.Id,
-        member.FullName,
-        member.Email.Value,
-        member.MaxActiveLoans);
+    private static LoanSummary ToLoanSummary(Loan loan, DateTime currentUtc, ILoanPolicy policy)
+    {
+        var overdueDays = loan.GetOverdueDays(currentUtc);
+        var overdueFine = policy.CalculateOverdueFine(overdueDays);
 
-    private static LoanSummary ToLoanSummary(Loan loan, DateTime currentUtc) => new(
-        loan.Id,
-        loan.BookId,
-        loan.BookTitle,
-        loan.MemberId,
-        loan.Period.BorrowedAtUtc,
-        loan.Period.DueAtUtc,
-        loan.Status.ToString(),
-        loan.ReturnedAtUtc,
-        loan.IsOverdue(currentUtc));
+        return new LoanSummary(
+            loan.Id,
+            loan.BookId,
+            loan.BookTitle,
+            loan.MemberId,
+            loan.Period.BorrowedAtUtc,
+            loan.Period.DueAtUtc,
+            loan.Status.ToString(),
+            loan.ReturnedAtUtc,
+            loan.IsOverdue(currentUtc),
+            overdueFine);
+    }
 }
