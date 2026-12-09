@@ -62,3 +62,6 @@ GET {{baseUrl}}/api/activity/notifications
 
 ### 11. Переглянути аналітику, оновлену обробниками подій (ПР №2)
 GET {{baseUrl}}/api/activity/analytics
+
+### 12. Перевірити життєві цикли DI: Transient / Scoped / Singleton (ПР №4)
+GET {{baseUrl}}/api/diagnostics/lifetimes
