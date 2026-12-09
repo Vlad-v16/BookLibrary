@@ -7,6 +7,10 @@ public abstract class Entity : IEquatable<Entity>
 {
     public Guid Id { get; protected init; }
 
+    protected Entity()
+    {
+    }
+
     protected Entity(Guid id)
     {
         if (id == Guid.Empty)

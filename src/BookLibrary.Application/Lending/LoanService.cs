@@ -17,6 +17,7 @@ public sealed class LoanService : ILoanService
     private readonly IMemberRepository _memberRepository;
     private readonly ILoanRepository _loanRepository;
     private readonly ICatalogGateway _catalogGateway;
+    private readonly IUnitOfWork _unitOfWork;
     private readonly ILoanPolicyResolver _policyResolver;
     private readonly IEventBus _eventBus;
     private readonly IDateTimeProvider _dateTimeProvider;
@@ -25,6 +26,7 @@ public sealed class LoanService : ILoanService
         IMemberRepository memberRepository,
         ILoanRepository loanRepository,
         ICatalogGateway catalogGateway,
+        IUnitOfWork unitOfWork,
         ILoanPolicyResolver policyResolver,
         IEventBus eventBus,
         IDateTimeProvider dateTimeProvider)
@@ -32,6 +34,7 @@ public sealed class LoanService : ILoanService
         _memberRepository = memberRepository;
         _loanRepository = loanRepository;
         _catalogGateway = catalogGateway;
+        _unitOfWork = unitOfWork;
         _policyResolver = policyResolver;
         _eventBus = eventBus;
         _dateTimeProvider = dateTimeProvider;
@@ -90,6 +93,9 @@ public sealed class LoanService : ILoanService
         await _catalogGateway.ReserveBookCopyAsync(bookInfo.BookId, cancellationToken);
         await _loanRepository.AddAsync(loan, cancellationToken);
 
+        // Unit of Work: резервування примірника в Catalog та створення Loan фіксуються однією транзакцією
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
         await _eventBus.PublishAsync(
             new BookBorrowedEvent(
                 loan.Id,
@@ -118,6 +124,9 @@ public sealed class LoanService : ILoanService
 
         await _loanRepository.UpdateAsync(loan, cancellationToken);
         await _catalogGateway.ReleaseBookCopyAsync(loan.BookId, cancellationToken);
+
+        // Unit of Work: оновлення Loan та повернення примірника в Catalog фіксуються атомарно
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         await _eventBus.PublishAsync(
             new BookReturnedEvent(

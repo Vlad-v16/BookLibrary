@@ -9,23 +9,33 @@ using BookLibrary.Infrastructure.Events;
 using BookLibrary.Infrastructure.Integration;
 using BookLibrary.Infrastructure.Persistence;
 using BookLibrary.Infrastructure.Time;
+using Microsoft.EntityFrameworkCore;
 
 namespace BookLibrary.WebApi.DependencyInjection;
 
 /// <summary>
 /// Реєстрація інфраструктурних реалізацій абстракцій у DI-контейнері (Composition Root).
+/// З ПР №5 репозиторії та Unit of Work працюють через EF Core (SQLite) з життєвим циклом Scoped.
 /// </summary>
 public static class InfrastructureServiceCollectionExtensions
 {
-    public static IServiceCollection AddInfrastructureServices(this IServiceCollection services)
+    public static IServiceCollection AddInfrastructureServices(
+        this IServiceCollection services,
+        IConfiguration configuration)
     {
-        // Singleton: системний час та потокобезпечні in-memory сховища на час життя застосунку
-        services.AddSingleton<IDateTimeProvider, SystemDateTimeProvider>();
-        services.AddSingleton<IBookRepository, InMemoryBookRepository>();
-        services.AddSingleton<IMemberRepository, InMemoryMemberRepository>();
-        services.AddSingleton<ILoanRepository, InMemoryLoanRepository>();
+        var connectionString = configuration.GetConnectionString("BookLibraryDb")
+            ?? "Data Source=booklibrary.db";
 
-        // Singleton + ISP: єдиний екземпляр сховища обслуговує розділені Reader/Writer інтерфейси
+        // Scoped: контекст БД EF Core, репозиторії та Unit of Work (одна транзакція на HTTP-запит)
+        services.AddDbContext<BookLibraryDbContext>(options => options.UseSqlite(connectionString));
+        services.AddScoped<IBookRepository, EfBookRepository>();
+        services.AddScoped<IMemberRepository, EfMemberRepository>();
+        services.AddScoped<ILoanRepository, EfLoanRepository>();
+        services.AddScoped<IUnitOfWork, EfUnitOfWork>();
+
+        // Singleton: системний час та in-memory журнали сповіщень/аналітики
+        services.AddSingleton<IDateTimeProvider, SystemDateTimeProvider>();
+
         services.AddSingleton<InMemoryNotificationStore>();
         services.AddSingleton<INotificationReader>(sp => sp.GetRequiredService<InMemoryNotificationStore>());
         services.AddSingleton<INotificationWriter>(sp => sp.GetRequiredService<InMemoryNotificationStore>());
@@ -34,7 +44,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddSingleton<ILibraryAnalyticsReader>(sp => sp.GetRequiredService<InMemoryLibraryAnalyticsStore>());
         services.AddSingleton<ILibraryAnalyticsWriter>(sp => sp.GetRequiredService<InMemoryLibraryAnalyticsStore>());
 
-        // Scoped: шина подій (працює в контексті поточного запиту, без captive dependencies) та міжконтекстний адаптер
+        // Scoped: шина подій та міжконтекстний адаптер
         services.AddScoped<IEventBus, InProcessEventBus>();
         services.AddScoped<ICatalogGateway, CatalogContextGateway>();
 

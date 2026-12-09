@@ -1,3 +1,4 @@
+using BookLibrary.Application.Common;
 using BookLibrary.Domain.Common;
 using BookLibrary.Domain.Lending;
 
@@ -10,13 +11,16 @@ namespace BookLibrary.Application.Lending;
 public sealed class MemberService : IMemberService
 {
     private readonly IMemberRepository _memberRepository;
+    private readonly IUnitOfWork _unitOfWork;
     private readonly ILoanPolicyResolver _policyResolver;
 
     public MemberService(
         IMemberRepository memberRepository,
+        IUnitOfWork unitOfWork,
         ILoanPolicyResolver policyResolver)
     {
         _memberRepository = memberRepository;
+        _unitOfWork = unitOfWork;
         _policyResolver = policyResolver;
     }
 
@@ -47,6 +51,7 @@ public sealed class MemberService : IMemberService
         var policy = _policyResolver.Resolve(memberType);
         var member = Member.Register(command.FullName, email, memberType, policy.MaxActiveLoans);
         await _memberRepository.AddAsync(member, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return ToMemberSummary(member);
     }
