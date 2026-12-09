@@ -1,10 +1,12 @@
+using BookLibrary.Application.Lending.Dtos;
+
 namespace BookLibrary.Application.Lending;
 
 /// <summary>
-/// Абстракція сервісу управління читачами (SRP + DIP: відокремлено від логіки видачі книг).
+/// Абстракція сервісу управління читачами: взаємодіє з зовнішніми шарами виключно через DTO.
 /// </summary>
 public interface IMemberService
 {
-    Task<IReadOnlyList<MemberSummary>> GetAllMembersAsync(CancellationToken cancellationToken = default);
-    Task<MemberSummary> RegisterMemberAsync(RegisterMemberCommand command, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<MemberDto>> GetAllMembersAsync(CancellationToken cancellationToken = default);
+    Task<MemberDto> RegisterMemberAsync(RegisterMemberRequestDto request, CancellationToken cancellationToken = default);
 }

@@ -1,8 +1,10 @@
 using BookLibrary.Application.Analytics;
 using BookLibrary.Application.Catalog;
+using BookLibrary.Application.Catalog.Mapping;
 using BookLibrary.Application.Diagnostics;
 using BookLibrary.Application.Events;
 using BookLibrary.Application.Lending;
+using BookLibrary.Application.Lending.Mapping;
 using BookLibrary.Application.Notifications;
 using BookLibrary.Domain.Catalog.Events;
 using BookLibrary.Domain.Lending.Events;
@@ -24,7 +26,10 @@ public static class ApplicationServiceCollectionExtensions
         services.AddSingleton<ILoanPolicy, ResearcherLoanPolicy>();
         services.AddSingleton<ILoanPolicyResolver, LoanPolicyResolver>();
 
-        // Transient: легковагові stateless-компоненти, що створюються при кожному зверненні
+        // Transient: легковагові stateless-компоненти (мапери DTO та форматер сповіщень)
+        services.AddTransient<IBookMapper, BookMapper>();
+        services.AddTransient<IMemberMapper, MemberMapper>();
+        services.AddTransient<ILoanMapper, LoanMapper>();
         services.AddTransient<INotificationMessageFormatter, NotificationMessageFormatter>();
 
         // Scoped: сервіси прикладного рівня (один екземпляр на HTTP-запит)
