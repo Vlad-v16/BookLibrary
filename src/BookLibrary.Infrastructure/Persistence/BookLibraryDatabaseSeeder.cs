@@ -13,6 +13,20 @@ public static class BookLibraryDatabaseSeeder
     {
         await dbContext.Database.EnsureCreatedAsync(cancellationToken);
 
+        // Забезпечує сумісність із уже існуючим файлом SQLite, створеним у попередніх практичних роботах
+        await dbContext.Database.ExecuteSqlRawAsync(
+            """
+            CREATE TABLE IF NOT EXISTS "OutboxMessages" (
+                "Id" TEXT NOT NULL CONSTRAINT "PK_OutboxMessages" PRIMARY KEY,
+                "EventType" TEXT NOT NULL,
+                "PayloadJson" TEXT NOT NULL,
+                "CorrelationId" TEXT NOT NULL,
+                "OccurredAtUtc" TEXT NOT NULL,
+                "ProcessedAtUtc" TEXT NULL
+            );
+            """,
+            cancellationToken);
+
         if (!await dbContext.Books.AnyAsync(cancellationToken))
         {
             var initialBooks = new[]

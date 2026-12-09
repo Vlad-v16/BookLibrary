@@ -2,6 +2,7 @@ using BookLibrary.Application.Catalog.Dtos;
 using BookLibrary.Application.Catalog.Mapping;
 using BookLibrary.Application.Common;
 using BookLibrary.Application.Events;
+using BookLibrary.Application.Integration;
 using BookLibrary.Domain.Catalog;
 using BookLibrary.Domain.Catalog.Events;
 using BookLibrary.Domain.Common;
@@ -17,6 +18,7 @@ public sealed class CatalogService : ICatalogService
     private readonly IBookRepository _bookRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IBookMapper _bookMapper;
+    private readonly IOutboxWriter _outboxWriter;
     private readonly IEventBus _eventBus;
     private readonly IDateTimeProvider _dateTimeProvider;
 
@@ -24,12 +26,14 @@ public sealed class CatalogService : ICatalogService
         IBookRepository bookRepository,
         IUnitOfWork unitOfWork,
         IBookMapper bookMapper,
+        IOutboxWriter outboxWriter,
         IEventBus eventBus,
         IDateTimeProvider dateTimeProvider)
     {
         _bookRepository = bookRepository;
         _unitOfWork = unitOfWork;
         _bookMapper = bookMapper;
+        _outboxWriter = outboxWriter;
         _eventBus = eventBus;
         _dateTimeProvider = dateTimeProvider;
     }
@@ -59,12 +63,16 @@ public sealed class CatalogService : ICatalogService
         }
 
         var book = Book.Create(request.Title, request.Author, isbn, request.TotalCopies);
+        var bookAddedEvent = new BookAddedEvent(book.Id, book.Title, book.Author, book.TotalCopies, _dateTimeProvider.UtcNow);
+
         await _bookRepository.AddAsync(book, cancellationToken);
+        var outboxId = await _outboxWriter.EnqueueAsync(bookAddedEvent, cancellationToken);
+
+        // Transactional Outbox: книга та подія зберігаються однією атомарною транзакцією
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        await _eventBus.PublishAsync(
-            new BookAddedEvent(book.Id, book.Title, book.Author, book.TotalCopies, _dateTimeProvider.UtcNow),
-            cancellationToken);
+        await _eventBus.PublishAsync(bookAddedEvent, cancellationToken);
+        await _outboxWriter.MarkAsProcessedAsync(outboxId, cancellationToken);
 
         return _bookMapper.ToDetailsDto(book);
     }

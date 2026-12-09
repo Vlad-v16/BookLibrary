@@ -1,6 +1,7 @@
 using BookLibrary.Application.Analytics;
 using BookLibrary.Application.Catalog;
 using BookLibrary.Application.Catalog.Mapping;
+using BookLibrary.Application.Common;
 using BookLibrary.Application.Diagnostics;
 using BookLibrary.Application.Events;
 using BookLibrary.Application.Lending;
@@ -31,6 +32,9 @@ public static class ApplicationServiceCollectionExtensions
         services.AddTransient<IMemberMapper, MemberMapper>();
         services.AddTransient<ILoanMapper, LoanMapper>();
         services.AddTransient<INotificationMessageFormatter, NotificationMessageFormatter>();
+
+        // Scoped: контекст трасування запиту (X-Correlation-Id)
+        services.AddScoped<ICorrelationContext, CorrelationContext>();
 
         // Scoped: сервіси прикладного рівня (один екземпляр на HTTP-запит)
         services.AddScoped<ICatalogService, CatalogService>();

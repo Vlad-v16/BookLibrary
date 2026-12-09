@@ -65,3 +65,10 @@ GET {{baseUrl}}/api/activity/analytics
 
 ### 12. Перевірити життєві цикли DI: Transient / Scoped / Singleton (ПР №4)
 GET {{baseUrl}}/api/diagnostics/lifetimes
+
+### 13. Переглянути журнал Transactional Outbox у SQLite (ПР №7)
+GET {{baseUrl}}/api/activity/outbox
+
+### 14. Переглянути огляд архітектурного стилю та X-Correlation-Id (ПР №7)
+GET {{baseUrl}}/api/diagnostics/architecture
+X-Correlation-Id: demo-trace-pr7-001

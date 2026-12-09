@@ -26,13 +26,14 @@ using (var scope = app.Services.CreateScope())
     await BookLibraryDatabaseSeeder.InitializeAsync(dbContext);
 }
 
+app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseMiddleware<DomainExceptionMiddleware>();
 
 app.MapGet("/", () => Results.Ok(new
 {
-    Project = "BookLibrary API (ПР №6 — DTO & Layer Mapping)",
-    Persistence = "EF Core + SQLite (IUnitOfWork + Scoped Repositories)",
-    Mapping = "Dedicated Transient Mappers (IBookMapper, IMemberMapper, ILoanMapper)",
+    Project = "BookLibrary API (ПР №7 — Architectural Styles & Distributed Systems)",
+    Style = "Modular Monolith with Distributed Readiness (Transactional Outbox + X-Correlation-Id)",
+    Persistence = "EF Core + SQLite (IUnitOfWork + OutboxMessages)",
     BoundedContexts = new[] { "Catalog", "Lending" },
     DomainEvents = new[] { "BookAddedEvent", "BookBorrowedEvent", "BookReturnedEvent" },
     Endpoints = new[]
@@ -47,7 +48,9 @@ app.MapGet("/", () => Results.Ok(new
         "POST /api/loans/{id}/return",
         "GET  /api/activity/notifications",
         "GET  /api/activity/analytics",
-        "GET  /api/diagnostics/lifetimes"
+        "GET  /api/activity/outbox",
+        "GET  /api/diagnostics/lifetimes",
+        "GET  /api/diagnostics/architecture"
     }
 }));
 
