@@ -1,0 +1,57 @@
+@baseUrl = http://localhost:5290
+
+### 1. Інформація про API
+GET {{baseUrl}}/
+
+### 2. Отримати всі книги з каталогу (Bounded Context: Catalog)
+GET {{baseUrl}}/api/books
+
+### 3. Додати нову книгу
+POST {{baseUrl}}/api/books
+Content-Type: application/json
+
+{
+  "title": "Кобзар",
+  "author": "Тарас Шевченко",
+  "isbn": "978-966-03-8251-0",
+  "totalCopies": 2
+}
+
+### 4. Спроба додати книгу з некоректним ISBN (перевірка Value Object -> 400 Bad Request)
+POST {{baseUrl}}/api/books
+Content-Type: application/json
+
+{
+  "title": "Тестова книга",
+  "author": "Автор",
+  "isbn": "123",
+  "totalCopies": 1
+}
+
+### 5. Отримати всіх читачів (Bounded Context: Lending)
+GET {{baseUrl}}/api/members
+
+### 6. Зареєструвати нового читача
+POST {{baseUrl}}/api/members
+Content-Type: application/json
+
+{
+  "fullName": "Іван Петренко",
+  "email": "ivan.petrenko@example.com"
+}
+
+### 7. Видати книгу читачу (замініть bookId та memberId на реальні GUID з відповідей вище)
+POST {{baseUrl}}/api/loans
+Content-Type: application/json
+
+{
+  "bookId": "00000000-0000-0000-0000-000000000000",
+  "memberId": "00000000-0000-0000-0000-000000000000",
+  "durationDays": 14
+}
+
+### 8. Отримати список усіх видач
+GET {{baseUrl}}/api/loans
+
+### 9. Повернути книгу (замініть loanId на реальний GUID видачі)
+POST {{baseUrl}}/api/loans/00000000-0000-0000-0000-000000000000/return
