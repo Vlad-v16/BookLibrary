@@ -1,3 +1,4 @@
+using BookLibrary.Infrastructure.Persistence;
 using BookLibrary.WebApi.DependencyInjection;
 using BookLibrary.WebApi.Middleware;
 
@@ -12,20 +13,27 @@ builder.Host.UseDefaultServiceProvider(options =>
 
 builder.Services.AddControllers();
 
-// Модульна реєстрація залежностей по шарах (Composition Root, ПР №4)
+// Модульна реєстрація залежностей по шарах (Composition Root)
 builder.Services.AddApplicationServices();
-builder.Services.AddInfrastructureServices();
+builder.Services.AddInfrastructureServices(builder.Configuration);
 
 var app = builder.Build();
+
+// Ініціалізація SQLite БД та початкових даних при першому запуску
+using (var scope = app.Services.CreateScope())
+{
+    var dbContext = scope.ServiceProvider.GetRequiredService<BookLibraryDbContext>();
+    await BookLibraryDatabaseSeeder.InitializeAsync(dbContext);
+}
 
 app.UseMiddleware<DomainExceptionMiddleware>();
 
 app.MapGet("/", () => Results.Ok(new
 {
-    Project = "BookLibrary API (ПР №4 — Dependency Injection & IoC)",
+    Project = "BookLibrary API (ПР №5 — Repository & Unit of Work)",
+    Persistence = "EF Core + SQLite (IUnitOfWork + Scoped Repositories)",
     BoundedContexts = new[] { "Catalog", "Lending" },
     DomainEvents = new[] { "BookAddedEvent", "BookBorrowedEvent", "BookReturnedEvent" },
-    DiLifetimes = new[] { "Transient", "Scoped", "Singleton" },
     Endpoints = new[]
     {
         "GET  /api/books",

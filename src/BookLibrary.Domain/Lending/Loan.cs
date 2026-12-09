@@ -16,6 +16,12 @@ public sealed class Loan : AggregateRoot
     public LoanStatus Status { get; private set; }
     public DateTime? ReturnedAtUtc { get; private set; }
 
+    private Loan()
+    {
+        BookTitle = string.Empty;
+        Period = null!;
+    }
+
     private Loan(Guid id, Guid bookId, string bookTitle, Guid memberId, LoanPeriod period)
         : base(id)
     {

@@ -10,9 +10,13 @@ public sealed class LoanPeriod : ValueObject
     public const int MinDays = 1;
     public const int MaxDays = 30;
 
-    public DateTime BorrowedAtUtc { get; }
-    public DateTime DueAtUtc { get; }
+    public DateTime BorrowedAtUtc { get; private set; }
+    public DateTime DueAtUtc { get; private set; }
     public int DurationDays => (DueAtUtc - BorrowedAtUtc).Days;
+
+    private LoanPeriod()
+    {
+    }
 
     private LoanPeriod(DateTime borrowedAtUtc, DateTime dueAtUtc)
     {

@@ -16,6 +16,13 @@ public sealed class Book : AggregateRoot
 
     public bool IsAvailable => AvailableCopies > 0;
 
+    private Book()
+    {
+        Title = string.Empty;
+        Author = string.Empty;
+        Isbn = null!;
+    }
+
     private Book(Guid id, string title, string author, Isbn isbn, int totalCopies)
         : base(id)
     {

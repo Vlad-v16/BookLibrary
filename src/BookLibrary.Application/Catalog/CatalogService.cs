@@ -13,15 +13,18 @@ namespace BookLibrary.Application.Catalog;
 public sealed class CatalogService : ICatalogService
 {
     private readonly IBookRepository _bookRepository;
+    private readonly IUnitOfWork _unitOfWork;
     private readonly IEventBus _eventBus;
     private readonly IDateTimeProvider _dateTimeProvider;
 
     public CatalogService(
         IBookRepository bookRepository,
+        IUnitOfWork unitOfWork,
         IEventBus eventBus,
         IDateTimeProvider dateTimeProvider)
     {
         _bookRepository = bookRepository;
+        _unitOfWork = unitOfWork;
         _eventBus = eventBus;
         _dateTimeProvider = dateTimeProvider;
     }
@@ -50,6 +53,7 @@ public sealed class CatalogService : ICatalogService
 
         var book = Book.Create(command.Title, command.Author, isbn, command.TotalCopies);
         await _bookRepository.AddAsync(book, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         await _eventBus.PublishAsync(
             new BookAddedEvent(book.Id, book.Title, book.Author, book.TotalCopies, _dateTimeProvider.UtcNow),
@@ -65,6 +69,7 @@ public sealed class CatalogService : ICatalogService
 
         book.AddCopies(count);
         await _bookRepository.UpdateAsync(book, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return ToSummary(book);
     }

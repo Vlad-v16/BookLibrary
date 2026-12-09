@@ -15,6 +15,12 @@ public sealed class Member : AggregateRoot
     public MemberType MemberType { get; private set; }
     public int MaxActiveLoans { get; private set; }
 
+    private Member()
+    {
+        FullName = string.Empty;
+        Email = null!;
+    }
+
     private Member(Guid id, string fullName, Email email, MemberType memberType, int maxActiveLoans)
         : base(id)
     {
