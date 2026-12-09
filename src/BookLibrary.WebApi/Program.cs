@@ -36,7 +36,8 @@ app.UseMiddleware<DomainExceptionMiddleware>();
 
 app.MapGet("/", () => Results.Ok(new
 {
-    Project = "BookLibrary API (ПР №8 — FluentValidation)",
+    Project = "BookLibrary API (ПР №9 — Distributed Caching with Memcached)",
+    Caching = "Memcached (EnyimMemcachedCore) + Cache-Aside Decorator + TTL 60s + Event-Driven Invalidation",
     Validation = "FluentValidation 12 (Syntactic + Async DB Semantic Rules -> ValidationProblemDetails)",
     Persistence = "EF Core + SQLite (IUnitOfWork + OutboxMessages)",
     BoundedContexts = new[] { "Catalog", "Lending" },
@@ -55,7 +56,8 @@ app.MapGet("/", () => Results.Ok(new
         "GET  /api/activity/analytics",
         "GET  /api/activity/outbox",
         "GET  /api/diagnostics/lifetimes",
-        "GET  /api/diagnostics/architecture"
+        "GET  /api/diagnostics/architecture",
+        "GET  /api/diagnostics/cache"
     }
 }));
 

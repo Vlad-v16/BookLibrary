@@ -1,3 +1,4 @@
+using BookLibrary.Application.Caching;
 using BookLibrary.Application.Common;
 using BookLibrary.Application.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
@@ -17,19 +18,22 @@ public sealed class DiagnosticsController : ControllerBase
     private readonly ISingletonOperationId _singletonId;
     private readonly ILifetimeObserver _observer;
     private readonly ICorrelationContext _correlationContext;
+    private readonly ICacheMetricsReader _cacheMetricsReader;
 
     public DiagnosticsController(
         ITransientOperationId transientId,
         IScopedOperationId scopedId,
         ISingletonOperationId singletonId,
         ILifetimeObserver observer,
-        ICorrelationContext correlationContext)
+        ICorrelationContext correlationContext,
+        ICacheMetricsReader cacheMetricsReader)
     {
         _transientId = transientId;
         _scopedId = scopedId;
         _singletonId = singletonId;
         _observer = observer;
         _correlationContext = correlationContext;
+        _cacheMetricsReader = cacheMetricsReader;
     }
 
     [HttpGet("lifetimes")]
@@ -74,8 +78,15 @@ public sealed class DiagnosticsController : ControllerBase
                 "Bounded Context separation via ICatalogGateway (готовий до заміни на HTTP/gRPC клієнт)",
                 "Transactional Outbox (таблиця OutboxMessages у SQLite)",
                 "End-to-end Request Tracing через заголовок X-Correlation-Id",
-                "Fault Isolation у InProcessEventBus для побічних обробників"
+                "Fault Isolation у InProcessEventBus для побічних обробників",
+                "Distributed Caching (Memcached + Cache-Aside Decorator + Event-Driven Invalidation)"
             }
         });
+    }
+
+    [HttpGet("cache")]
+    public ActionResult<CacheMetricsSnapshot> GetCacheMetrics()
+    {
+        return Ok(_cacheMetricsReader.GetSnapshot());
     }
 }

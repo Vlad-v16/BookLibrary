@@ -1,5 +1,7 @@
 using BookLibrary.Application.Analytics;
+using BookLibrary.Application.Caching;
 using BookLibrary.Application.Catalog;
+using BookLibrary.Application.Catalog.Caching;
 using BookLibrary.Application.Catalog.Mapping;
 using BookLibrary.Application.Catalog.Validators;
 using BookLibrary.Application.Common;
@@ -41,17 +43,22 @@ public static class ApplicationServiceCollectionExtensions
         // Scoped: контекст трасування запиту (X-Correlation-Id)
         services.AddScoped<ICorrelationContext, CorrelationContext>();
 
-        // Scoped: сервіси прикладного рівня (один екземпляр на HTTP-запит)
-        services.AddScoped<ICatalogService, CatalogService>();
+        // Scoped: сервіси прикладного рівня (ICatalogService обгорнутий декоратором CachedCatalogService — ПР №9)
+        services.AddScoped<CatalogService>();
+        services.AddScoped<ICatalogService>(sp => new CachedCatalogService(
+            sp.GetRequiredService<CatalogService>(),
+            sp.GetRequiredService<ICacheService>()));
         services.AddScoped<IMemberService, MemberService>();
         services.AddScoped<ILoanService, LoanService>();
 
-        // Scoped: обробники доменних подій (Consumers)
+        // Scoped: обробники доменних подій (Consumers + подієва інвалідація кешу)
         services.AddScoped<IEventHandler<BookAddedEvent>, BookAddedAnalyticsHandler>();
         services.AddScoped<IEventHandler<BookBorrowedEvent>, BookBorrowedNotificationHandler>();
         services.AddScoped<IEventHandler<BookBorrowedEvent>, BookBorrowedAnalyticsHandler>();
+        services.AddScoped<IEventHandler<BookBorrowedEvent>, CatalogCacheInvalidationHandler>();
         services.AddScoped<IEventHandler<BookReturnedEvent>, BookReturnedNotificationHandler>();
         services.AddScoped<IEventHandler<BookReturnedEvent>, BookReturnedAnalyticsHandler>();
+        services.AddScoped<IEventHandler<BookReturnedEvent>, CatalogCacheInvalidationHandler>();
 
         // Демонстрація трьох життєвих циклів DI (Transient, Scoped, Singleton)
         services.AddTransient<ITransientOperationId, OperationIdInstance>();
