@@ -1,4 +1,6 @@
+using BookLibrary.Application.Events;
 using BookLibrary.Domain.Catalog;
+using BookLibrary.Domain.Catalog.Events;
 using BookLibrary.Domain.Common;
 
 namespace BookLibrary.Application.Catalog;
@@ -10,10 +12,12 @@ namespace BookLibrary.Application.Catalog;
 public sealed class CatalogService
 {
     private readonly IBookRepository _bookRepository;
+    private readonly IEventBus _eventBus;
 
-    public CatalogService(IBookRepository bookRepository)
+    public CatalogService(IBookRepository bookRepository, IEventBus eventBus)
     {
         _bookRepository = bookRepository;
+        _eventBus = eventBus;
     }
 
     public async Task<IReadOnlyList<BookSummary>> GetAllBooksAsync(CancellationToken cancellationToken = default)
@@ -40,6 +44,11 @@ public sealed class CatalogService
 
         var book = Book.Create(command.Title, command.Author, isbn, command.TotalCopies);
         await _bookRepository.AddAsync(book, cancellationToken);
+
+        // Публікація події без знання про те, хто саме її обробить (слабка зв'язаність)
+        await _eventBus.PublishAsync(
+            new BookAddedEvent(book.Id, book.Title, book.Author, book.TotalCopies, DateTime.UtcNow),
+            cancellationToken);
 
         return ToSummary(book);
     }

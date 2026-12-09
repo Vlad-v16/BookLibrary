@@ -1,6 +1,8 @@
+using BookLibrary.Application.Events;
 using BookLibrary.Application.Lending.Contracts;
 using BookLibrary.Domain.Common;
 using BookLibrary.Domain.Lending;
+using BookLibrary.Domain.Lending.Events;
 
 namespace BookLibrary.Application.Lending;
 
@@ -13,15 +15,18 @@ public sealed class LendingService
     private readonly IMemberRepository _memberRepository;
     private readonly ILoanRepository _loanRepository;
     private readonly ICatalogGateway _catalogGateway;
+    private readonly IEventBus _eventBus;
 
     public LendingService(
         IMemberRepository memberRepository,
         ILoanRepository loanRepository,
-        ICatalogGateway catalogGateway)
+        ICatalogGateway catalogGateway,
+        IEventBus eventBus)
     {
         _memberRepository = memberRepository;
         _loanRepository = loanRepository;
         _catalogGateway = catalogGateway;
+        _eventBus = eventBus;
     }
 
     public async Task<IReadOnlyList<MemberSummary>> GetAllMembersAsync(CancellationToken cancellationToken = default)
@@ -83,6 +88,18 @@ public sealed class LendingService
         await _catalogGateway.ReserveBookCopyAsync(bookInfo.BookId, cancellationToken);
         await _loanRepository.AddAsync(loan, cancellationToken);
 
+        // Повідомляємо систему про факт видачі книги; ініціатор не знає про споживачів події
+        await _eventBus.PublishAsync(
+            new BookBorrowedEvent(
+                loan.Id,
+                loan.BookId,
+                loan.BookTitle,
+                member.Id,
+                member.Email.Value,
+                loan.Period.DueAtUtc,
+                DateTime.UtcNow),
+            cancellationToken);
+
         return ToLoanSummary(loan, DateTime.UtcNow);
     }
 
@@ -92,10 +109,23 @@ public sealed class LendingService
             ?? throw new KeyNotFoundException($"Видачу з ID '{loanId}' не знайдено.");
 
         var now = DateTime.UtcNow;
+        var wasOverdue = loan.IsOverdue(now);
         loan.MarkAsReturned(now);
 
         await _loanRepository.UpdateAsync(loan, cancellationToken);
         await _catalogGateway.ReleaseBookCopyAsync(loan.BookId, cancellationToken);
+
+        // Повідомляємо систему про факт повернення книги
+        await _eventBus.PublishAsync(
+            new BookReturnedEvent(
+                loan.Id,
+                loan.BookId,
+                loan.BookTitle,
+                loan.MemberId,
+                now,
+                wasOverdue,
+                DateTime.UtcNow),
+            cancellationToken);
 
         return ToLoanSummary(loan, now);
     }

@@ -55,3 +55,9 @@ GET {{baseUrl}}/api/loans
 
 ### 9. Повернути книгу (замініть loanId на реальний GUID видачі)
 POST {{baseUrl}}/api/loans/00000000-0000-0000-0000-000000000000/return
+
+### 10. Переглянути сповіщення, згенеровані обробниками подій (ПР №2)
+GET {{baseUrl}}/api/activity/notifications
+
+### 11. Переглянути аналітику, оновлену обробниками подій (ПР №2)
+GET {{baseUrl}}/api/activity/analytics
