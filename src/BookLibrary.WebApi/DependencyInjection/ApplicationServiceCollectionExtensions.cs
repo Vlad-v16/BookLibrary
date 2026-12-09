@@ -1,6 +1,7 @@
 using BookLibrary.Application.Analytics;
 using BookLibrary.Application.Catalog;
 using BookLibrary.Application.Catalog.Mapping;
+using BookLibrary.Application.Catalog.Validators;
 using BookLibrary.Application.Common;
 using BookLibrary.Application.Diagnostics;
 using BookLibrary.Application.Events;
@@ -10,6 +11,7 @@ using BookLibrary.Application.Notifications;
 using BookLibrary.Domain.Catalog.Events;
 using BookLibrary.Domain.Lending.Events;
 using BookLibrary.Domain.Lending.Policies;
+using FluentValidation;
 
 namespace BookLibrary.WebApi.DependencyInjection;
 
@@ -32,6 +34,9 @@ public static class ApplicationServiceCollectionExtensions
         services.AddTransient<IMemberMapper, MemberMapper>();
         services.AddTransient<ILoanMapper, LoanMapper>();
         services.AddTransient<INotificationMessageFormatter, NotificationMessageFormatter>();
+
+        // Scoped: валідатори FluentValidation (ПР №8 — автоматичний пошук в збірці Application)
+        services.AddValidatorsFromAssemblyContaining<CreateBookRequestValidator>(ServiceLifetime.Scoped);
 
         // Scoped: контекст трасування запиту (X-Correlation-Id)
         services.AddScoped<ICorrelationContext, CorrelationContext>();
